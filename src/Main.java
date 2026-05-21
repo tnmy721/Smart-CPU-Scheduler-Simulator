@@ -5,6 +5,7 @@ import engine.SimulationEngine;
 import engine.SimulationEngine.SimulationResult;
 import renderer.GanttChartPrinter;
 import stats.StatisticsCalculator;
+import web.WebServer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +38,28 @@ public class Main {
     public static void main(String[] args) {
         // Load a standard sample workload initially to save user time
         loadSampleWorkload();
+        
+        if (args.length > 0 && args[0].equalsIgnoreCase("--server")) {
+            System.out.println(BOLD_CYAN + "\n========================================================" + RESET);
+            System.out.println(BOLD_CYAN + "     🌐 STARTING WEB UI DASHBOARD SERVER (AUTO)...      " + RESET);
+            System.out.println(BOLD_CYAN + "========================================================" + RESET);
+            try {
+                int port = WebServer.start(8080);
+                System.out.println(BOLD_GREEN + "✔ Web Server successfully started!" + RESET);
+                System.out.println(BOLD_YELLOW + "👉 Open your browser and go to: http://localhost:" + port + RESET);
+                System.out.println(CYAN + "========================================================" + RESET);
+                System.out.println("Press Ctrl+C to stop the Web Server.");
+                
+                // Keep the thread alive while server runs
+                Object lock = new Object();
+                synchronized (lock) {
+                    lock.wait();
+                }
+            } catch (Exception e) {
+                System.out.println(RED + "❌ Failed to start Web Server: " + e.getMessage() + RESET);
+                System.exit(1);
+            }
+        }
         
         while (true) {
             printHeader();
@@ -85,11 +108,14 @@ public class Main {
                     runComparisonDashboard();
                     break;
                 case 11:
+                    startWebUIServer();
+                    break;
+                case 12:
                     System.out.println(BOLD_CYAN + "\nThank you for using Smart CPU Scheduler Simulator! Goodbye.\n" + RESET);
                     System.exit(0);
                     break;
                 default:
-                    System.out.println(RED + "\n❌ Invalid option. Please enter a number between 1 and 11." + RESET);
+                    System.out.println(RED + "\n❌ Invalid option. Please enter a number between 1 and 12." + RESET);
                     pressEnterToContinue();
             }
         }
@@ -117,7 +143,8 @@ public class Main {
         System.out.println("  [9] Round Robin (RR)");
         System.out.println(BOLD + "\nAdvanced Analysis:" + RESET);
         System.out.println("  [10] " + BOLD_GREEN + "📊 Run Comparative Analysis Dashboard" + RESET);
-        System.out.println("  [11] Exit");
+        System.out.println("  [11] " + BOLD_GREEN + "🌐 Start Web UI Dashboard Server" + RESET);
+        System.out.println("  [12] Exit");
         System.out.println(CYAN + "--------------------------------------------------------------------" + RESET);
     }
 
@@ -370,5 +397,24 @@ public class Main {
     private static void pressEnterToContinue() {
         System.out.print(FG_GRAY + "\nPress Enter to continue..." + RESET);
         scanner.nextLine();
+    }
+
+    private static void startWebUIServer() {
+        System.out.println(BOLD_CYAN + "\n========================================================" + RESET);
+        System.out.println(BOLD_CYAN + "     🌐 STARTING WEB UI DASHBOARD SERVER...             " + RESET);
+        System.out.println(BOLD_CYAN + "========================================================" + RESET);
+        try {
+            int port = WebServer.start(8080);
+            System.out.println(BOLD_GREEN + "✔ Web Server successfully started!" + RESET);
+            System.out.println(BOLD_YELLOW + "👉 Open your browser and go to: http://localhost:" + port + RESET);
+            System.out.println(CYAN + "========================================================" + RESET);
+            System.out.print("Press Enter to stop the Web Server and return to CLI menu...");
+            scanner.nextLine();
+            WebServer.stop();
+            System.out.println(GREEN + "✔ Web Server stopped. Returning to menu." + RESET);
+        } catch (Exception e) {
+            System.out.println(RED + "❌ Failed to start Web Server: " + e.getMessage() + RESET);
+        }
+        pressEnterToContinue();
     }
 }
